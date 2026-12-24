@@ -1,0 +1,43 @@
+{
+  "name": "@picosoft/assistant-widget",
+  "version": "0.1.0",
+  "description": "React 19 chat widget for the Picosoft Assistant Spring Boot starter",
+  "type": "module",
+  "license": "UNLICENSED",
+  "files": ["dist"],
+  "main": "./dist/assistant-widget.js",
+  "module": "./dist/assistant-widget.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/assistant-widget.js"
+    },
+    "./style.css": "./dist/assistant-widget.css"
+  },
+  "sideEffects": ["*.css"],
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run build:lib && npm run build:embed",
+    "build:lib": "vite build && tsc -p tsconfig.build.json",
+    "build:embed": "vite build -c vite.embed.config.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@testing-library/react": "16.3.3",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "jsdom": "31.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.5",
+    "vitest": "5.1.2"
+  }
+}

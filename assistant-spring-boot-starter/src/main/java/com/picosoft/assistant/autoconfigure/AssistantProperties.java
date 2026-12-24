@@ -53,8 +53,6 @@ public class AssistantProperties {
 
     private final Settings settings = new Settings();
 
-    private final Ui ui = new Ui();
-
     public static class Settings {
 
         /** Where user settings are stored: auto (JDBC when a DataSource exists, else file), jdbc, file or memory. */
@@ -113,20 +111,6 @@ public class AssistantProperties {
 
         public void setEditable(boolean editable) {
             this.editable = editable;
-        }
-    }
-
-    public static class Ui {
-
-        /** Whether the chat widget files are served under {@code /assistant-ui/}. */
-        private boolean enabled = true;
-
-        public boolean isEnabled() {
-            return enabled;
-        }
-
-        public void setEnabled(boolean enabled) {
-            this.enabled = enabled;
         }
     }
 
@@ -224,9 +208,5 @@ public class AssistantProperties {
 
     public Settings getSettings() {
         return settings;
-    }
-
-    public Ui getUi() {
-        return ui;
     }
 }
