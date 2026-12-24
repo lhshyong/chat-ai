@@ -1,0 +1,8 @@
+target/
+node_modules/
+*.iml
+.idea/
+.vscode/
+.DS_Store
+assistant-widget/dist/
+*.log
