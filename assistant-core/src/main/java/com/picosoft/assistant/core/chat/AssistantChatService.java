@@ -224,17 +224,18 @@ public final class AssistantChatService {
 
     private Runtime runtime() {
         AssistantSettings settings = settingsStore.load();
+        // tools can come and go, MCP tools of a host app that starts later for example
+        List<ToolCallback> tools = dedupe(toolSupplier.get());
         Runtime current = runtime;
-        if (current != null && current.settings().equals(settings)) {
+        if (current != null && current.settings().equals(settings) && sameTools(current.tools(), tools)) {
             return current;
         }
         synchronized (lock) {
             current = runtime;
-            if (current != null && current.settings().equals(settings)) {
+            if (current != null && current.settings().equals(settings) && sameTools(current.tools(), tools)) {
                 return current;
             }
             ChatModel model = modelFactory.create(settings);
-            List<ToolCallback> tools = dedupe(toolSupplier.get());
             ToolCallingManager manager = ToolCallingManager.builder()
                 .toolCallConfirmationPolicy(confirmationPolicy())
                 .build();
@@ -259,6 +260,11 @@ public final class AssistantChatService {
                     tools.size());
             return current;
         }
+    }
+
+    private static boolean sameTools(List<ToolCallback> a, List<ToolCallback> b) {
+        return a.stream().map(t -> t.getToolDefinition().name()).toList()
+            .equals(b.stream().map(t -> t.getToolDefinition().name()).toList());
     }
 
     private ToolCallConfirmationPolicy confirmationPolicy() {
@@ -318,7 +324,11 @@ public final class AssistantChatService {
             return Flux.just(new AssistantEvent.Error(error.getMessage()));
         }
         log.warn("Assistant call failed", error);
-        return Flux.just(new AssistantEvent.Error("The assistant could not answer: " + rootMessage(error)));
+        String detail = rootMessage(error);
+        if (detail.length() > 200) {
+            detail = detail.substring(0, 200) + "…";
+        }
+        return Flux.just(new AssistantEvent.Error("The assistant could not answer: " + detail));
     }
 
     private static String rootMessage(Throwable error) {

@@ -23,7 +23,7 @@
         <module>assistant-core</module>
         <module>assistant-spring-boot-starter</module>
         <module>assistant-demo</module>
-        <!-- <module>assistant-server</module> -->
+        <module>assistant-server</module>
     </modules>
 
     <properties>
