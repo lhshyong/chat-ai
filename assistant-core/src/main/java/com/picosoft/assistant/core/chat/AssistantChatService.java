@@ -274,7 +274,7 @@ public final class AssistantChatService {
         for (ToolCallback tool : tools) {
             String name = tool.getToolDefinition().name();
             if (byName.putIfAbsent(name, tool) != null) {
-                log.warn("Tool '{}' is defined more than once; using the first", name);
+                log.debug("Tool '{}' is defined more than once; using the first", name);
             }
         }
         return List.copyOf(byName.values());
