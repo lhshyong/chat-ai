@@ -18,7 +18,8 @@ public class EffectiveSettingsStore {
     public EffectiveSettingsStore(AssistantSettingsStore userStore, AssistantProperties properties) {
         this.userStore = userStore;
         this.defaults = new AssistantSettings(properties.getProvider(), properties.getModel(), properties.getBaseUrl(),
-                properties.getApiKey(), properties.getSystemPrompt());
+                properties.getApiKey(), properties.getSystemPrompt(), properties.getReasoningEffort(),
+                properties.getApi());
     }
 
     public AssistantSettings load() {

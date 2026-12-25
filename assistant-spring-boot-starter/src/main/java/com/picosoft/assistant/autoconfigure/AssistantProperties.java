@@ -32,6 +32,19 @@ public class AssistantProperties {
      */
     private String apiKey;
 
+    /**
+     * Default reasoning effort for reasoning models: none, low, medium, high, xhigh or max,
+     * as the model supports. Blank uses the model's default.
+     */
+    private String reasoningEffort;
+
+    /**
+     * Which OpenAI API to call: responses, chat-completions, or auto. Auto uses the
+     * Responses API for OpenAI itself, which supports tools at any reasoning effort, and
+     * Chat Completions when a base URL points at another OpenAI-compatible server.
+     */
+    private String api = "auto";
+
     /** Default system prompt. Blank uses a built-in prompt. */
     private String systemPrompt;
 
@@ -164,6 +177,22 @@ public class AssistantProperties {
 
     public void setApiKey(String apiKey) {
         this.apiKey = apiKey;
+    }
+
+    public String getReasoningEffort() {
+        return reasoningEffort;
+    }
+
+    public void setReasoningEffort(String reasoningEffort) {
+        this.reasoningEffort = reasoningEffort;
+    }
+
+    public String getApi() {
+        return api;
+    }
+
+    public void setApi(String api) {
+        this.api = api;
     }
 
     public String getSystemPrompt() {

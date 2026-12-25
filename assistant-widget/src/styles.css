@@ -85,7 +85,7 @@ input.pa-note { margin: 6px 0; padding: 6px 8px; border: 1px solid var(--pa-bord
 }
 .pa-settings { padding: 14px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
 .pa-settings label { display: flex; flex-direction: column; gap: 4px; font-weight: 500; }
-.pa-settings input, .pa-settings textarea {
+.pa-settings input, .pa-settings textarea, .pa-settings select {
   font: inherit;
   font-weight: 400;
   padding: 7px 9px;

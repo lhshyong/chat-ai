@@ -75,9 +75,15 @@ class AssistantWebTest {
 
         // sending the mask back keeps the key
         mvc.perform(put("/assistant/settings").contentType(MediaType.APPLICATION_JSON)
-            .content("{\"apiKey\":\"********7890\",\"model\":\"gpt-test\"}"))
+            .content("{\"apiKey\":\"********7890\",\"model\":\"gpt-test\",\"reasoningEffort\":\"Low\"}"))
             .andExpect(jsonPath("$.hasApiKey").value(true))
-            .andExpect(jsonPath("$.model").value("gpt-test"));
+            .andExpect(jsonPath("$.model").value("gpt-test"))
+            .andExpect(jsonPath("$.reasoningEffort").value("low"))
+            .andExpect(jsonPath("$.api").value("auto"));
+        // an empty value goes back to the default
+        mvc.perform(put("/assistant/settings").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"reasoningEffort\":\"\"}"))
+            .andExpect(jsonPath("$.reasoningEffort").doesNotExist());
         assertThat(java.nio.file.Files.readString(home.resolve("settings.properties")))
             .doesNotContain("sk-test-1234567890");
     }

@@ -120,6 +120,15 @@ in `~/.picosoft-assistant/settings.properties`. The master key comes from
 created on first start and readable by its owner only. The key never goes back to the
 browser: `GET /assistant/settings` returns it masked, and sending the mask back keeps it.
 
+## OpenAI APIs and reasoning effort
+
+With `api=auto`, OpenAI itself is called through the Responses API, and a custom
+`base-url` (Ollama, LM Studio, a proxy) gets Chat Completions, which is what most
+compatible servers offer. This matters for tools. In Chat Completions, GPT-6 Luna and Sol
+accept function tools only with `reasoning_effort=none`, and some newer models don't accept
+them at all. The Responses API takes tools at any reasoning effort. The model's encrypted
+reasoning is kept in the session, so it's sent back on the next turn.
+
 ## Endpoints
 
 All endpoints are under `picosoft.assistant.base-path` (default `/assistant`).
@@ -145,6 +154,8 @@ widget's `headers` option.
 | `picosoft.assistant.provider` | `openai` | |
 | `picosoft.assistant.model` | Spring AI's OpenAI default | The user's setting wins |
 | `picosoft.assistant.base-url` | OpenAI | For OpenAI-compatible servers |
+| `picosoft.assistant.reasoning-effort` | model default | `none`, `low`, `medium`, `high`, `xhigh` or `max`, as the model supports. The user's setting wins |
+| `picosoft.assistant.api` | `auto` | `responses`, `chat-completions` or `auto`. The user's setting wins |
 | `picosoft.assistant.api-key` | none | Fallback key, for example for a shared demo. The user's key wins |
 | `picosoft.assistant.system-prompt` | built-in | The user's setting wins |
 | `picosoft.assistant.confirm-tools` | none | Extra tools that need approval, such as MCP tools |

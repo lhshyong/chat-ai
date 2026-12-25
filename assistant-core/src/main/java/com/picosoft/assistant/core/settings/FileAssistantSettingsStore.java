@@ -45,7 +45,9 @@ public final class FileAssistantSettingsStore implements AssistantSettingsStore 
                     props.getProperty("model"),
                     props.getProperty("base-url"),
                     cipher.decrypt(props.getProperty("api-key")),
-                    props.getProperty("system-prompt"));
+                    props.getProperty("system-prompt"),
+                    props.getProperty("reasoning-effort"),
+                    props.getProperty("api"));
         }
     }
 
@@ -57,6 +59,8 @@ public final class FileAssistantSettingsStore implements AssistantSettingsStore 
         put(props, "base-url", settings.baseUrl());
         put(props, "api-key", cipher.encrypt(settings.apiKey()));
         put(props, "system-prompt", settings.systemPrompt());
+        put(props, "reasoning-effort", settings.reasoningEffort());
+        put(props, "api", settings.api());
         synchronized (lock) {
             try {
                 Path dir = file.toAbsolutePath().getParent();

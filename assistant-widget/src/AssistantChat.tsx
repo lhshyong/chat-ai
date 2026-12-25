@@ -284,6 +284,8 @@ function SettingsPanel({
   const [model, setModel] = useState(settings?.model ?? '');
   const [baseUrl, setBaseUrl] = useState(settings?.baseUrl ?? '');
   const [systemPrompt, setSystemPrompt] = useState(settings?.systemPrompt ?? '');
+  const [reasoningEffort, setReasoningEffort] = useState(settings?.reasoningEffort ?? '');
+  const [api, setApi] = useState(settings?.api && settings.api !== 'auto' ? settings.api : '');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -300,6 +302,8 @@ function SettingsPanel({
           model,
           baseUrl,
           systemPrompt,
+          reasoningEffort,
+          api: api || 'auto',
           ...(apiKey ? { apiKey } : {}),
         }),
       );
@@ -341,6 +345,25 @@ function SettingsPanel({
           placeholder="https://api.openai.com/v1"
           onChange={(e) => setBaseUrl(e.target.value)}
         />
+      </label>
+      <label>
+        Reasoning effort
+        <select value={reasoningEffort} disabled={!editable} onChange={(e) => setReasoningEffort(e.target.value)}>
+          <option value="">Model default</option>
+          {['none', 'low', 'medium', 'high', 'xhigh', 'max'].map((v) => (
+            <option key={v} value={v}>
+              {v}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        API
+        <select value={api} disabled={!editable} onChange={(e) => setApi(e.target.value)}>
+          <option value="">Automatic (Responses for OpenAI, Chat Completions for other servers)</option>
+          <option value="responses">Responses</option>
+          <option value="chat-completions">Chat Completions</option>
+        </select>
       </label>
       <label>
         System prompt

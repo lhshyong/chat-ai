@@ -30,6 +30,8 @@ export interface AssistantSettings {
   hasApiKey: boolean;
   systemPrompt?: string | null;
   defaultSystemPrompt?: string | null;
+  reasoningEffort?: string | null;
+  api?: string | null;
   editable: boolean;
 }
 
@@ -39,6 +41,8 @@ export interface SettingsUpdate {
   baseUrl?: string;
   apiKey?: string;
   systemPrompt?: string;
+  reasoningEffort?: string;
+  api?: string;
 }
 
 export interface ToolInfo {

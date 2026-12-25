@@ -53,11 +53,13 @@ class SettingsTest {
         ApiKeyCipher cipher = ApiKeyCipher.fromKeyFile(dir.resolve("master.key"));
         var store = new FileAssistantSettingsStore(file, cipher);
 
-        store.save(new AssistantSettings("openai", "gpt-test", null, "sk-very-secret", "Be brief.\nAlways."));
+        store.save(new AssistantSettings("openai", "gpt-test", null, "sk-very-secret", "Be brief.\nAlways.", "none",
+                "chat-completions"));
 
         assertThat(Files.readString(file)).doesNotContain("sk-very-secret").contains("api-key=v1\\:");
         assertThat(new FileAssistantSettingsStore(file, cipher).load())
-            .isEqualTo(new AssistantSettings("openai", "gpt-test", null, "sk-very-secret", "Be brief.\nAlways."));
+            .isEqualTo(new AssistantSettings("openai", "gpt-test", null, "sk-very-secret", "Be brief.\nAlways.", "none",
+                    "chat-completions"));
     }
 
     @Test

@@ -58,10 +58,11 @@ public class AssistantController {
     }
 
     public record SettingsView(String provider, String model, String baseUrl, String apiKey, boolean hasApiKey,
-            String systemPrompt, String defaultSystemPrompt, boolean editable) {
+            String systemPrompt, String defaultSystemPrompt, String reasoningEffort, String api, boolean editable) {
     }
 
-    public record SettingsUpdate(String provider, String model, String baseUrl, String apiKey, String systemPrompt) {
+    public record SettingsUpdate(String provider, String model, String baseUrl, String apiKey, String systemPrompt,
+            String reasoningEffort, String api) {
     }
 
     @PostMapping(path = "/chat", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
@@ -106,12 +107,14 @@ public class AssistantController {
         AssistantSettings current = settingsStore.userStore().load();
         AssistantSettings updated = current
             .merge(new AssistantSettings(update.provider(), update.model(), update.baseUrl(), null,
-                    update.systemPrompt()))
+                    update.systemPrompt(), update.reasoningEffort(), update.api()))
             .withApiKeyUpdate(update.apiKey());
         // an empty string clears a field, so the user can go back to the default
         updated = new AssistantSettings(clearIfEmpty(update.provider(), updated.provider()),
                 clearIfEmpty(update.model(), updated.model()), clearIfEmpty(update.baseUrl(), updated.baseUrl()),
-                updated.apiKey(), clearIfEmpty(update.systemPrompt(), updated.systemPrompt()));
+                updated.apiKey(), clearIfEmpty(update.systemPrompt(), updated.systemPrompt()),
+                clearIfEmpty(update.reasoningEffort(), updated.reasoningEffort()),
+                clearIfEmpty(update.api(), updated.api()));
         settingsStore.save(updated);
         chatService.refresh();
         return ResponseEntity.ok(view());
@@ -129,7 +132,7 @@ public class AssistantController {
                 : com.picosoft.assistant.core.chat.AssistantOptions.DEFAULT_SYSTEM_PROMPT;
         return new SettingsView(effective.provider(), effective.model(), effective.baseUrl(),
                 effective.maskedApiKey(), effective.hasApiKey(), settingsStore.userStore().load().systemPrompt(),
-                defaultPrompt, properties.getSettings().isEditable());
+                defaultPrompt, effective.reasoningEffort(), effective.api(), properties.getSettings().isEditable());
     }
 
     private static String clearIfEmpty(String requested, String merged) {

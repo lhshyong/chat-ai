@@ -38,7 +38,8 @@ public class JdbcAssistantSettingsStore implements AssistantSettingsStore {
                     values.put(rs.getString(1), rs.getString(2));
                 });
         return new AssistantSettings(values.get("provider"), values.get("model"), values.get("base-url"),
-                cipher.decrypt(values.get("api-key")), values.get("system-prompt"));
+                cipher.decrypt(values.get("api-key")), values.get("system-prompt"), values.get("reasoning-effort"),
+                values.get("api"));
     }
 
     @Override
@@ -50,6 +51,8 @@ public class JdbcAssistantSettingsStore implements AssistantSettingsStore {
         values.put("base-url", settings.baseUrl());
         values.put("api-key", cipher.encrypt(settings.apiKey()));
         values.put("system-prompt", settings.systemPrompt());
+        values.put("reasoning-effort", settings.reasoningEffort());
+        values.put("api", settings.api());
         tx.executeWithoutResult(status -> {
             jdbc.update("DELETE FROM " + TABLE);
             values.forEach((name, value) -> {
