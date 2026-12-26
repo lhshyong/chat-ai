@@ -68,11 +68,14 @@ public class AssistantProperties {
 
     public static class Settings {
 
-        /** Where user settings are stored: auto (JDBC when a DataSource exists, else file), jdbc, file or memory. */
+        /**
+         * Where user settings are stored: auto (JDBC when a DataSource exists, else file), jdbc,
+         * jpa, file or memory.
+         */
         private StoreType store = StoreType.AUTO;
 
-        /** Settings file for the file store. */
-        private Path file = Path.of(System.getProperty("user.home"), ".picosoft-assistant", "settings.properties");
+        /** Settings file for the file store. A relative path is resolved from the working directory. */
+        private Path file = Path.of("data", "assistant-settings.properties");
 
         /**
          * Base64 AES-256 master key that encrypts the API key. When blank, a key file is used
@@ -80,8 +83,11 @@ public class AssistantProperties {
          */
         private String masterKey;
 
-        /** Master key file, used when no master key is configured. Readable by its owner only. */
-        private Path masterKeyFile = Path.of(System.getProperty("user.home"), ".picosoft-assistant", "master.key");
+        /**
+         * Master key file, used when no master key is configured. Readable by its owner only.
+         * A relative path is resolved from the working directory.
+         */
+        private Path masterKeyFile = Path.of("data", "assistant-master.key");
 
         /** Whether users may change the settings (API key, model, prompt) through the endpoint. */
         private boolean editable = true;
@@ -128,7 +134,7 @@ public class AssistantProperties {
     }
 
     public enum StoreType {
-        AUTO, JDBC, FILE, MEMORY
+        AUTO, JDBC, JPA, FILE, MEMORY
     }
 
     public boolean isEnabled() {

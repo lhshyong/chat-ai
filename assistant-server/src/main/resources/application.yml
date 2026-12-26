@@ -1,0 +1,36 @@
+spring:
+  application:
+    name: assistant-server
+  # Conversations and settings
+  datasource:
+    url: jdbc:h2:file:./data/server-db;AUTO_SERVER=TRUE
+  ai:
+    mcp:
+      client:
+        name: picosoft-assistant
+        # Connect on first use, so the server starts while a host app is down
+        # (see LazyMcpToolCallbackProvider).
+        initialized: false
+        toolcallback:
+          enabled: false
+        # Tools from host apps over MCP (Streamable HTTP). Add one connection per host app.
+        streamable-http:
+          connections:
+            demo:
+              url: ${DEMO_MCP_URL:http://localhost:8080}
+              endpoint: /mcp
+
+server:
+  port: 8090
+
+picosoft:
+  assistant:
+    # MCP tools cannot carry requiresConfirmation, so name the risky ones here,
+    # as the model sees them.
+    confirm-tools:
+      - placeOrder
+    system-prompt: >-
+      You are a trading assistant connected to the user's app through tools.
+      Use the tools for every number. Before placing an order, say what you will order and why.
+    # Optional fallback key for a shared demo. A key saved in the chat settings wins.
+    # api-key: ${OPENAI_API_KEY:}
