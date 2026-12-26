@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo trading app</title>
+  <style>
+    body { font: 15px/1.5 system-ui, sans-serif; margin: 0; background: #f3f4f6; color: #111827; }
+    header { background: #111827; color: #fff; padding: 14px 24px; font-weight: 600; }
+    main { max-width: 880px; margin: 24px auto; padding: 0 24px; }
+    .card { background: #fff; border-radius: 12px; padding: 18px 22px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    code { background: #f3f4f6; padding: 1px 5px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+<header>Demo trading app (host application)</header>
+<main>
+  <div class="card">
+    <p>This page stands in for a host app such as Xerolite. The assistant is embedded with one script tag:</p>
+    <p><code>&lt;script src="/assistant-ui/assistant-widget.js" data-base-url="/assistant" defer&gt;&lt;/script&gt;</code></p>
+    <p>Click <b>Ask AI</b> in the corner, open <b>Settings</b> and paste your OpenAI API key. Then try:</p>
+    <ul>
+      <li>What's my account balance?</li>
+      <li>Show my positions and their profit.</li>
+      <li>Buy 10 MSFT. <i>(asks for your approval first)</i></li>
+    </ul>
+    <p>The account is simulated. The same tools are published over MCP at <code>/mcp</code> for the standalone server.</p>
+  </div>
+</main>
+<script src="/assistant-ui/assistant-widget.js" data-base-url="/assistant" data-title="Trading assistant"
+        data-greeting="Ask about your demo account, positions or quotes." defer></script>
+</body>
+</html>
