@@ -147,6 +147,20 @@ widget's `headers` option.
 
 ## Configuration
 
+The demos are configured in `application.yml`. A host app sets the same keys in its own
+`application.yml` (or `.properties`), for example:
+
+```yaml
+picosoft:
+  assistant:
+    model: gpt-6-luna
+    reasoning-effort: medium
+    system-prompt: >-
+      You are the assistant inside Xerolite. Use the tools for every number.
+    settings:
+      editable: true
+```
+
 | Property | Default | |
 |---|---|---|
 | `picosoft.assistant.enabled` | `true` | |
@@ -177,10 +191,20 @@ To keep sessions in memory despite a DataSource, exclude
 its tools with `spring-ai-starter-mcp-server-webmvc` (see `assistant-demo`), and the server
 connects to it:
 
-```properties
-spring.ai.mcp.client.streamable-http.connections.demo.url=http://localhost:8080
-spring.ai.mcp.client.streamable-http.connections.demo.endpoint=/mcp
-picosoft.assistant.confirm-tools=placeOrder
+```yaml
+spring:
+  ai:
+    mcp:
+      client:
+        streamable-http:
+          connections:
+            demo:
+              url: http://localhost:8080
+              endpoint: /mcp
+picosoft:
+  assistant:
+    confirm-tools:
+      - placeOrder
 ```
 
 MCP tools can't carry `requiresConfirmation`, so name the risky ones in `confirm-tools`.
