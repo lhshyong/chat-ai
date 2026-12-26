@@ -11,8 +11,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
-import com.picosoft.assistant.core.dto.ToolInfo;
-import com.picosoft.assistant.core.service.AssistantChatService;
+import com.picosoft.assistant.core.tool.dto.ToolInfo;
+import com.picosoft.assistant.core.chat.service.AssistantChatService;
 import com.picosoft.assistant.demo.service.DemoBroker;
 
 @SpringBootTest

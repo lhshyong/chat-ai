@@ -27,22 +27,24 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import com.picosoft.assistant.autoconfigure.controller.AssistantController;
-import com.picosoft.assistant.autoconfigure.repository.JdbcAssistantSettingsStore;
-import com.picosoft.assistant.autoconfigure.security.DefaultSessionIdResolver;
-import com.picosoft.assistant.autoconfigure.security.SessionIdResolver;
-import com.picosoft.assistant.autoconfigure.service.EffectiveSettingsStore;
-import com.picosoft.assistant.autoconfigure.service.OpenAiChatModelFactory;
-import com.picosoft.assistant.core.config.AssistantOptions;
-import com.picosoft.assistant.core.repository.AssistantSettingsStore;
-import com.picosoft.assistant.core.repository.FileAssistantSettingsStore;
-import com.picosoft.assistant.core.repository.InMemoryAssistantSettingsStore;
-import com.picosoft.assistant.core.repository.InMemoryPendingConfirmationStore;
-import com.picosoft.assistant.core.repository.PendingConfirmationStore;
-import com.picosoft.assistant.core.security.ApiKeyCipher;
-import com.picosoft.assistant.core.service.AssistantChatService;
-import com.picosoft.assistant.core.spi.AssistantToolProvider;
-import com.picosoft.assistant.core.spi.ChatModelFactory;
+import com.picosoft.assistant.autoconfigure.chat.controller.ChatController;
+import com.picosoft.assistant.autoconfigure.chat.security.DefaultSessionIdResolver;
+import com.picosoft.assistant.autoconfigure.chat.security.SessionIdResolver;
+import com.picosoft.assistant.autoconfigure.model.OpenAiChatModelFactory;
+import com.picosoft.assistant.autoconfigure.settings.controller.SettingsController;
+import com.picosoft.assistant.autoconfigure.settings.repository.JdbcAssistantSettingsStore;
+import com.picosoft.assistant.autoconfigure.settings.service.EffectiveSettingsStore;
+import com.picosoft.assistant.autoconfigure.tool.controller.ToolController;
+import com.picosoft.assistant.core.chat.config.AssistantOptions;
+import com.picosoft.assistant.core.chat.service.AssistantChatService;
+import com.picosoft.assistant.core.chat.spi.ChatModelFactory;
+import com.picosoft.assistant.core.confirmation.repository.InMemoryPendingConfirmationStore;
+import com.picosoft.assistant.core.confirmation.repository.PendingConfirmationStore;
+import com.picosoft.assistant.core.settings.repository.AssistantSettingsStore;
+import com.picosoft.assistant.core.settings.repository.FileAssistantSettingsStore;
+import com.picosoft.assistant.core.settings.repository.InMemoryAssistantSettingsStore;
+import com.picosoft.assistant.core.settings.security.ApiKeyCipher;
+import com.picosoft.assistant.core.tool.spi.AssistantToolProvider;
 
 /**
  * Adds the chat assistant to a Spring Boot web application.
@@ -151,10 +153,22 @@ public class AssistantAutoConfiguration {
 
         @Bean
         @ConditionalOnMissingBean
-        AssistantController assistantController(AssistantChatService chatService,
-                EffectiveSettingsStore settingsStore, SessionIdResolver sessionIdResolver,
-                AssistantProperties properties) {
-            return new AssistantController(chatService, settingsStore, sessionIdResolver, properties);
+        ChatController assistantChatController(AssistantChatService chatService,
+                SessionIdResolver sessionIdResolver) {
+            return new ChatController(chatService, sessionIdResolver);
+        }
+
+        @Bean
+        @ConditionalOnMissingBean
+        SettingsController assistantSettingsController(AssistantChatService chatService,
+                EffectiveSettingsStore settingsStore, AssistantProperties properties) {
+            return new SettingsController(chatService, settingsStore, properties);
+        }
+
+        @Bean
+        @ConditionalOnMissingBean
+        ToolController assistantToolController(AssistantChatService chatService) {
+            return new ToolController(chatService);
         }
     }
 

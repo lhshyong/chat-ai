@@ -17,9 +17,9 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Component;
 
-import com.picosoft.assistant.autoconfigure.service.OpenAiChatModelFactory;
-import com.picosoft.assistant.core.spi.AssistantToolProvider;
-import com.picosoft.assistant.core.spi.ChatModelFactory;
+import com.picosoft.assistant.autoconfigure.model.OpenAiChatModelFactory;
+import com.picosoft.assistant.core.tool.spi.AssistantToolProvider;
+import com.picosoft.assistant.core.chat.spi.ChatModelFactory;
 
 import reactor.core.publisher.Flux;
 

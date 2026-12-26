@@ -16,11 +16,11 @@ import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-import com.picosoft.assistant.autoconfigure.repository.JdbcAssistantSettingsStore;
-import com.picosoft.assistant.core.config.AssistantSettings;
-import com.picosoft.assistant.core.repository.AssistantSettingsStore;
-import com.picosoft.assistant.core.repository.FileAssistantSettingsStore;
-import com.picosoft.assistant.core.service.AssistantChatService;
+import com.picosoft.assistant.autoconfigure.settings.repository.JdbcAssistantSettingsStore;
+import com.picosoft.assistant.core.settings.dto.AssistantSettings;
+import com.picosoft.assistant.core.settings.repository.AssistantSettingsStore;
+import com.picosoft.assistant.core.settings.repository.FileAssistantSettingsStore;
+import com.picosoft.assistant.core.chat.service.AssistantChatService;
 
 class AssistantAutoConfigurationTest {
 
@@ -78,7 +78,7 @@ class AssistantAutoConfigurationTest {
 
     @Test
     void masterKeyPropertyWins() {
-        String key = com.picosoft.assistant.core.security.ApiKeyCipher.generateKey();
+        String key = com.picosoft.assistant.core.settings.security.ApiKeyCipher.generateKey();
         runner().withPropertyValues("picosoft.assistant.settings.master-key=" + key)
             .withConfiguration(AutoConfigurations.of(AssistantAutoConfiguration.class))
             .run(ctx -> assertThat(home.resolve("m.key")).doesNotExist());

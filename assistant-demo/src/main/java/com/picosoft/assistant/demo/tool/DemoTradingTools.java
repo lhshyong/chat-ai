@@ -6,7 +6,7 @@ import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
-import com.picosoft.assistant.core.spi.AssistantToolProvider;
+import com.picosoft.assistant.core.tool.spi.AssistantToolProvider;
 import com.picosoft.assistant.demo.service.DemoBroker;
 
 /**
