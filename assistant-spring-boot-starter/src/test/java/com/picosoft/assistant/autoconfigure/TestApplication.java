@@ -17,8 +17,9 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Component;
 
-import com.picosoft.assistant.core.chat.ChatModelFactory;
-import com.picosoft.assistant.core.tool.AssistantToolProvider;
+import com.picosoft.assistant.autoconfigure.service.OpenAiChatModelFactory;
+import com.picosoft.assistant.core.spi.AssistantToolProvider;
+import com.picosoft.assistant.core.spi.ChatModelFactory;
 
 import reactor.core.publisher.Flux;
 
@@ -26,9 +27,9 @@ import reactor.core.publisher.Flux;
 public class TestApplication {
 
     @Component
-    static class OrderTools implements AssistantToolProvider {
+    public static class OrderTools implements AssistantToolProvider {
 
-        final AtomicInteger orders = new AtomicInteger();
+        public final AtomicInteger orders = new AtomicInteger();
 
         @Tool(description = "Get the account balance")
         String balance() {

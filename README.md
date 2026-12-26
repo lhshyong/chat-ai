@@ -22,6 +22,31 @@ widget that can answer from your data and, with their approval, act on it.
 | `assistant-demo` | Embedded demo: a host app with simulated trading tools. Also publishes the tools over MCP. |
 | `assistant-server` | Standalone demo: the assistant as its own process, taking tools from host apps over MCP. |
 
+### Package layout
+
+`assistant-core` (`com.picosoft.assistant.core`):
+
+| Package | Contents |
+|---|---|
+| `service` | `AssistantChatService`: chat, tool confirmation, history |
+| `dto` | Events and views: `AssistantEvent`, `ChatMessageView`, `ToolDecision`, `ToolInfo`, `ToolCallInfo`, `PendingConfirmation` |
+| `config` | `AssistantSettings` (model and key) and `AssistantOptions` (prompt, memory, confirmations) |
+| `repository` | Settings and pending-confirmation stores, with file and in-memory versions |
+| `spi` | Interfaces a host app implements: `AssistantToolProvider`, `ChatModelFactory` |
+| `security` | `ApiKeyCipher` |
+| `exception` | `AssistantNotConfiguredException` |
+
+`assistant-spring-boot-starter` (`com.picosoft.assistant.autoconfigure`):
+
+| Package | Contents |
+|---|---|
+| `config` | `AssistantAutoConfiguration`, `AssistantProperties`, environment defaults |
+| `controller` | `AssistantController` |
+| `dto` | Request and response bodies of the endpoints |
+| `service` | `EffectiveSettingsStore`, `OpenAiChatModelFactory` |
+| `repository` | `JdbcAssistantSettingsStore` |
+| `security` | `SessionIdResolver` and its default |
+
 ## Quick start
 
 ```bash
