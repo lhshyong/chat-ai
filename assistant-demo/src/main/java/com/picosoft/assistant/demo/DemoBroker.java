@@ -23,7 +23,7 @@ public class DemoBroker {
     }
 
     public record Order(long id, String symbol, String side, int quantity, BigDecimal price, String status,
-            Instant placedAt) {
+            Instant placedAt, String placedBy) {
     }
 
     public record AccountSummary(String accountId, String currency, BigDecimal cash, BigDecimal marketValue,
@@ -64,7 +64,11 @@ public class DemoBroker {
         return List.copyOf(orders);
     }
 
-    public synchronized Order place(String symbol, String side, int quantity) {
+    public Order place(String symbol, String side, int quantity) {
+        return place(symbol, side, quantity, "local");
+    }
+
+    public synchronized Order place(String symbol, String side, int quantity, String placedBy) {
         String sym = symbol.toUpperCase();
         String direction = side.toUpperCase();
         if (quantity <= 0) {
@@ -98,7 +102,7 @@ public class DemoBroker {
             }
         }
         Order order = new Order(orderIds.incrementAndGet(), sym, direction, quantity, price, "FILLED (simulated)",
-                Instant.now());
+                Instant.now(), placedBy);
         orders.add(order);
         return order;
     }

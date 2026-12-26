@@ -10,9 +10,12 @@ import java.util.List;
  * @param keepTurns           how many recent turns compaction keeps
  * @param confirmTools        names of extra tools whose calls need the user's approval, for
  *                            tools that cannot carry the flag themselves, such as MCP tools
+ * @param forwardUserToRemoteTools send the name of the user who asked to MCP tools, in the
+ *                            MCP request's metadata. Off by default. Local tools always get the
+ *                            whole {@link com.picosoft.assistant.core.tool.AssistantUser}.
  */
 public record AssistantOptions(String defaultSystemPrompt, int compactAfterTurns, int keepTurns,
-        List<String> confirmTools) {
+        List<String> confirmTools, boolean forwardUserToRemoteTools) {
 
     public static final String DEFAULT_SYSTEM_PROMPT = """
             You are a helpful assistant inside this application. Use the available tools to \
@@ -32,7 +35,12 @@ public record AssistantOptions(String defaultSystemPrompt, int compactAfterTurns
         confirmTools = confirmTools == null ? List.of() : List.copyOf(confirmTools);
     }
 
+    public AssistantOptions(String defaultSystemPrompt, int compactAfterTurns, int keepTurns,
+            List<String> confirmTools) {
+        this(defaultSystemPrompt, compactAfterTurns, keepTurns, confirmTools, false);
+    }
+
     public static AssistantOptions defaults() {
-        return new AssistantOptions(null, 0, 0, List.of());
+        return new AssistantOptions(null, 0, 0, List.of(), false);
     }
 }

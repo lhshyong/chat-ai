@@ -19,6 +19,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -107,6 +111,44 @@ class AssistantWebTest {
     }
 
     @Test
+    void toolSeesTheLoggedInUser() throws Exception {
+        saveKey();
+        Authentication alice = UsernamePasswordAuthenticationToken.authenticated("alice", null,
+                AuthorityUtils.createAuthorityList("ROLE_USER"));
+
+        String body = sse("/assistant/chat", "{\"conversationId\":\"c4\",\"message\":\"who am I\"}", alice);
+
+        assertThat(body).contains("user=alice security=alice");
+        // the tool's thread is cleaned up afterwards
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+    }
+
+    @Test
+    void toolSeesNoUserWithoutLogin() throws Exception {
+        saveKey();
+
+        String body = chat("{\"conversationId\":\"c5\",\"message\":\"who am I\"}");
+
+        assertThat(body).contains("user=" + com.picosoft.assistant.core.tool.AssistantUser.ANONYMOUS_NAME
+                + " security=none");
+    }
+
+    @Test
+    void approvedToolSeesTheUserWhoApproved() throws Exception {
+        saveKey();
+        Authentication bob = UsernamePasswordAuthenticationToken.authenticated("bob", null,
+                AuthorityUtils.createAuthorityList("ROLE_USER"));
+
+        String paused = sse("/assistant/chat", "{\"conversationId\":\"c6\",\"message\":\"buy MES\"}", bob);
+        Matcher m = Pattern.compile("\"pendingId\":\"([^\"]+)\"").matcher(paused);
+        assertThat(m.find()).isTrue();
+        String resumed = sse("/assistant/confirm", "{\"conversationId\":\"c6\",\"pendingId\":\"" + m.group(1)
+                + "\",\"decisions\":[{\"key\":\"call_1\",\"allow\":true}]}", bob);
+
+        assertThat(resumed).contains("ordered MES for bob (security: bob)");
+    }
+
+    @Test
     void conversationsAreScopedToTheUser() throws Exception {
         saveKey();
         chat("{\"conversationId\":\"c3\",\"message\":\"hi\"}");
@@ -137,9 +179,17 @@ class AssistantWebTest {
     }
 
     private String sse(String path, String json) throws Exception {
-        MvcResult started = mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON)
+        return sse(path, json, null);
+    }
+
+    private String sse(String path, String json, Authentication user) throws Exception {
+        var builder = post(path).contentType(MediaType.APPLICATION_JSON)
             .accept(MediaType.TEXT_EVENT_STREAM)
-            .content(json)).andExpect(request().asyncStarted()).andReturn();
+            .content(json);
+        if (user != null) {
+            builder.principal(user);
+        }
+        MvcResult started = mvc.perform(builder).andExpect(request().asyncStarted()).andReturn();
         return mvc.perform(asyncDispatch(started)).andReturn().getResponse().getContentAsString();
     }
 }

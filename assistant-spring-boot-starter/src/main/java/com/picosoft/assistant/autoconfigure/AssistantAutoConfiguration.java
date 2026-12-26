@@ -37,6 +37,7 @@ import com.picosoft.assistant.core.settings.AssistantSettingsStore;
 import com.picosoft.assistant.core.settings.FileAssistantSettingsStore;
 import com.picosoft.assistant.core.settings.InMemoryAssistantSettingsStore;
 import com.picosoft.assistant.core.tool.AssistantToolProvider;
+import com.picosoft.assistant.core.tool.ToolCallScope;
 
 /**
  * Adds the chat assistant to a Spring Boot web application.
@@ -118,9 +119,11 @@ public class AssistantAutoConfiguration {
     AssistantChatService assistantChatService(ChatModelFactory modelFactory, EffectiveSettingsStore settingsStore,
             SessionService sessionService, PendingConfirmationStore pendingStore, AssistantProperties properties,
             ObjectProvider<AssistantToolProvider> toolProviders,
-            ObjectProvider<ToolCallbackProvider> toolCallbackProviders) {
+            ObjectProvider<ToolCallbackProvider> toolCallbackProviders, ObjectProvider<ToolCallScope> scopes) {
         AssistantOptions options = new AssistantOptions(properties.getSystemPrompt(),
-                properties.getCompactAfterTurns(), properties.getKeepTurns(), properties.getConfirmTools());
+                properties.getCompactAfterTurns(), properties.getKeepTurns(), properties.getConfirmTools(),
+                properties.getTools().isForwardUserToMcp());
+        ToolCallScope scope = scopes.orderedStream().reduce(ToolCallScope::andThen).orElse(ToolCallScope.NONE);
         return new AssistantChatService(modelFactory, settingsStore.asStore(), sessionService, () -> {
             List<ToolCallback> tools = new ArrayList<>();
             List<Object> toolObjects = toolProviders.orderedStream().map(Object.class::cast).toList();
@@ -130,7 +133,7 @@ public class AssistantAutoConfiguration {
             }
             toolCallbackProviders.orderedStream().forEach(p -> tools.addAll(Arrays.asList(p.getToolCallbacks())));
             return tools;
-        }, pendingStore, options);
+        }, pendingStore, options, scope);
     }
 
     @Bean
@@ -140,15 +143,34 @@ public class AssistantAutoConfiguration {
     }
 
     @Configuration(proxyBeanMethods = false)
+    @ConditionalOnClass(name = "org.springframework.security.core.context.SecurityContextHolder")
+    @ConditionalOnProperty(prefix = "picosoft.assistant.tools", name = "propagate-security-context",
+            havingValue = "true", matchIfMissing = true)
+    static class SecurityConfiguration {
+
+        @Bean
+        @ConditionalOnMissingBean
+        SecurityContextToolCallScope assistantSecurityContextToolCallScope() {
+            return new SecurityContextToolCallScope();
+        }
+    }
+
+    @Configuration(proxyBeanMethods = false)
     @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
     static class WebConfiguration {
 
         @Bean
         @ConditionalOnMissingBean
+        AssistantUserResolver assistantUserResolver() {
+            return AssistantUserResolver.fromPrincipal();
+        }
+
+        @Bean
+        @ConditionalOnMissingBean
         AssistantController assistantController(AssistantChatService chatService,
                 EffectiveSettingsStore settingsStore, SessionIdResolver sessionIdResolver,
-                AssistantProperties properties) {
-            return new AssistantController(chatService, settingsStore, sessionIdResolver, properties);
+                AssistantUserResolver userResolver, AssistantProperties properties) {
+            return new AssistantController(chatService, settingsStore, sessionIdResolver, userResolver, properties);
         }
     }
 

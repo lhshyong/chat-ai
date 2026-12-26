@@ -66,6 +66,40 @@ public class AssistantProperties {
 
     private final Settings settings = new Settings();
 
+    private final Tools tools = new Tools();
+
+    /** How tools learn who asked. */
+    public static class Tools {
+
+        /**
+         * Put the asking user's Spring Security authentication in the SecurityContextHolder
+         * while a tool runs, when Spring Security is on the classpath.
+         */
+        private boolean propagateSecurityContext = true;
+
+        /**
+         * Send the asking user's name to MCP tools, in the MCP request's metadata. The MCP
+         * server should treat it as a hint from a trusted client, not as proof of login.
+         */
+        private boolean forwardUserToMcp = false;
+
+        public boolean isPropagateSecurityContext() {
+            return propagateSecurityContext;
+        }
+
+        public void setPropagateSecurityContext(boolean propagateSecurityContext) {
+            this.propagateSecurityContext = propagateSecurityContext;
+        }
+
+        public boolean isForwardUserToMcp() {
+            return forwardUserToMcp;
+        }
+
+        public void setForwardUserToMcp(boolean forwardUserToMcp) {
+            this.forwardUserToMcp = forwardUserToMcp;
+        }
+    }
+
     public static class Settings {
 
         /** Where user settings are stored: auto (JDBC when a DataSource exists, else file), jdbc, file or memory. */
@@ -233,6 +267,10 @@ public class AssistantProperties {
 
     public void setConfirmationTimeout(Duration confirmationTimeout) {
         this.confirmationTimeout = confirmationTimeout;
+    }
+
+    public Tools getTools() {
+        return tools;
     }
 
     public Settings getSettings() {

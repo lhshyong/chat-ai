@@ -70,6 +70,9 @@ Open http://localhost:8090. The same tools arrive over MCP from the demo app.
 
    Any `ToolCallbackProvider` bean (for example Spring AI's MCP client tools) is picked up too.
 
+   To scope a tool to the user who asked, add a `ToolContext` parameter and read the
+   `AssistantUser` from it. See [Tools and the signed-in user](#tools-and-the-signed-in-user).
+
 3. Add the widget to a page:
 
    ```html
@@ -120,6 +123,51 @@ in `~/.picosoft-assistant/settings.properties`. The master key comes from
 created on first start and readable by its owner only. The key never goes back to the
 browser: `GET /assistant/settings` returns it masked, and sending the mask back keeps it.
 
+## Tools and the signed-in user
+
+Tools run on a background thread, so `SecurityContextHolder` and other thread-bound state
+from the request aren't there by default. The assistant passes the user along instead.
+
+**From the tool context.** Every tool call's `ToolContext` holds the `AssistantUser` who sent
+the message (or who approved the call), and the conversation's session id. The model never
+sees the tool context.
+
+```java
+@Tool(description = "List my open orders")
+List<Order> openOrders(ToolContext context) {
+    AssistantUser user = AssistantUser.from(context);   // name(), principal(), attributes()
+    return orders.findOpenBy(user.name());
+}
+```
+
+With no login, `AssistantUser.from` gives the anonymous user, named `local`.
+
+**From Spring Security.** When Spring Security is on the classpath, the user's
+`Authentication` is also put in the `SecurityContextHolder` while the tool runs, and
+cleared afterwards. So `SecurityContextHolder.getContext().getAuthentication()`, and
+method security such as `@PreAuthorize` on the beans a tool calls, work as on the request
+thread. Turn it off with `picosoft.assistant.tools.propagate-security-context=false`.
+
+**Extra attributes.** Replace the `AssistantUserResolver` bean to add what tools need, such
+as a tenant id. Keep it in step with the `SessionIdResolver`.
+
+```java
+@Bean
+AssistantUserResolver assistantUserResolver(TenantService tenants) {
+    return request -> AssistantUser.of(request.getUserPrincipal())
+        .withAttribute("tenantId", tenants.currentTenantId());
+}
+```
+
+**Other thread state.** Declare a `ToolCallScope` bean to set up anything else on the tool's
+thread, such as an MDC entry. Scopes run in bean order and are undone after each call.
+
+**MCP tools.** Spring AI sends an MCP tool's context to the MCP server as request metadata,
+so MCP tools never get the `AssistantUser` or its principal. With
+`picosoft.assistant.tools.forward-user-to-mcp=true` they get only the user's name, under
+`picosoft.assistant.user-name`. The MCP server should treat it as a hint from a client it
+trusts, not as proof of login.
+
 ## OpenAI APIs and reasoning effort
 
 With `api=auto`, OpenAI itself is called through the Responses API, and a custom
@@ -167,6 +215,8 @@ widget's `headers` option.
 | `picosoft.assistant.settings.master-key` | none | Base64 32-byte key |
 | `picosoft.assistant.settings.master-key-file` | `~/.picosoft-assistant/master.key` | |
 | `picosoft.assistant.settings.editable` | `true` | `false` keeps users from changing settings |
+| `picosoft.assistant.tools.propagate-security-context` | `true` | Put the user's Spring Security authentication in the `SecurityContextHolder` while a tool runs |
+| `picosoft.assistant.tools.forward-user-to-mcp` | `false` | Send the user's name to MCP tools |
 
 To keep sessions in memory despite a DataSource, exclude
 `org.springframework.ai.model.session.jdbc.autoconfigure.JdbcSessionRepositoryAutoConfiguration`.

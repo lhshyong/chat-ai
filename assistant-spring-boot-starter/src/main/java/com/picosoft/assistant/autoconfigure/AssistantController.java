@@ -41,13 +41,15 @@ public class AssistantController {
     private final AssistantChatService chatService;
     private final EffectiveSettingsStore settingsStore;
     private final SessionIdResolver sessionIdResolver;
+    private final AssistantUserResolver userResolver;
     private final AssistantProperties properties;
 
     public AssistantController(AssistantChatService chatService, EffectiveSettingsStore settingsStore,
-            SessionIdResolver sessionIdResolver, AssistantProperties properties) {
+            SessionIdResolver sessionIdResolver, AssistantUserResolver userResolver, AssistantProperties properties) {
         this.chatService = chatService;
         this.settingsStore = settingsStore;
         this.sessionIdResolver = sessionIdResolver;
+        this.userResolver = userResolver;
         this.properties = properties;
     }
 
@@ -68,14 +70,16 @@ public class AssistantController {
     @PostMapping(path = "/chat", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<ServerSentEvent<AssistantEvent>> chat(@RequestBody ChatRequest body, HttpServletRequest request) {
         String sessionId = sessionIdResolver.resolve(request, body.conversationId());
-        return toSse(chatService.chat(sessionId, body.message()));
+        // resolved here, on the request thread, because the tools run on another one
+        return toSse(chatService.chat(sessionId, userResolver.resolve(request), body.message()));
     }
 
     @PostMapping(path = "/confirm", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<ServerSentEvent<AssistantEvent>> confirm(@RequestBody ConfirmRequest body,
             HttpServletRequest request) {
         String sessionId = sessionIdResolver.resolve(request, body.conversationId());
-        return toSse(chatService.confirm(sessionId, body.pendingId(), body.decisions()));
+        return toSse(chatService.confirm(sessionId, userResolver.resolve(request), body.pendingId(),
+                body.decisions()));
     }
 
     @GetMapping("/history")

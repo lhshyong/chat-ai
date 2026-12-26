@@ -41,6 +41,26 @@ class DemoApplicationTest {
             .containsExactly("placeOrder");
     }
 
+    @Autowired
+    DemoTradingTools tools;
+
+    @Test
+    void placeOrderRecordsWhoAskedAndKeepsTheContextOutOfTheSchema() {
+        var callbacks = org.springframework.ai.support.ToolCallbacks.from(tools);
+        var placeOrder = java.util.Arrays.stream(callbacks)
+            .filter(t -> t.getToolDefinition().name().equals("placeOrder"))
+            .findFirst()
+            .orElseThrow();
+        assertThat(placeOrder.getToolDefinition().inputSchema()).contains("symbol").doesNotContain("context");
+
+        var user = com.picosoft.assistant.core.tool.AssistantUser.of(() -> "alice");
+        String result = placeOrder.call("{\"symbol\":\"AAPL\",\"side\":\"BUY\",\"quantity\":1}",
+                new org.springframework.ai.chat.model.ToolContext(
+                        java.util.Map.of(com.picosoft.assistant.core.tool.AssistantUser.TOOL_CONTEXT_KEY, user)));
+
+        assertThat(result).contains("\"placedBy\":\"alice\"");
+    }
+
     @Test
     void brokerSimulatesOrders() {
         var before = broker.summary().cash();

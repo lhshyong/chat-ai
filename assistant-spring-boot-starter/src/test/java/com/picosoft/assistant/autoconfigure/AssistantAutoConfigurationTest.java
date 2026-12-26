@@ -82,4 +82,20 @@ class AssistantAutoConfigurationTest {
             .withConfiguration(AutoConfigurations.of(AssistantAutoConfiguration.class))
             .run(ctx -> assertThat(home.resolve("m.key")).doesNotExist());
     }
+
+    @Test
+    void propagatesTheSecurityContextByDefault() {
+        runner().withConfiguration(AutoConfigurations.of(AssistantAutoConfiguration.class))
+            .run(ctx -> assertThat(ctx).hasSingleBean(SecurityContextToolCallScope.class));
+    }
+
+    @Test
+    void securityContextPropagationCanBeTurnedOff() {
+        runner().withPropertyValues("picosoft.assistant.tools.propagate-security-context=false")
+            .withConfiguration(AutoConfigurations.of(AssistantAutoConfiguration.class))
+            .run(ctx -> {
+                assertThat(ctx).hasNotFailed();
+                assertThat(ctx).doesNotHaveBean(SecurityContextToolCallScope.class);
+            });
+    }
 }

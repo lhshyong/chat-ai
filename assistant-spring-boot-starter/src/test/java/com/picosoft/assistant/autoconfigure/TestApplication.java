@@ -6,6 +6,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
+import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Component;
 
 import com.picosoft.assistant.core.chat.ChatModelFactory;
 import com.picosoft.assistant.core.tool.AssistantToolProvider;
+import com.picosoft.assistant.core.tool.AssistantUser;
 
 import reactor.core.publisher.Flux;
 
@@ -36,9 +38,21 @@ public class TestApplication {
         }
 
         @Tool(description = "Place an order", requiresConfirmation = true)
-        String placeOrder(String symbol) {
+        String placeOrder(String symbol, ToolContext context) {
             orders.incrementAndGet();
-            return "ordered " + symbol;
+            return "ordered " + symbol + " for " + AssistantUser.from(context).name() + " (security: "
+                    + securityName() + ")";
+        }
+
+        @Tool(description = "Who is asking")
+        String whoAmI(ToolContext context) {
+            return "user=" + AssistantUser.from(context).name() + " security=" + securityName();
+        }
+
+        private static String securityName() {
+            var auth = org.springframework.security.core.context.SecurityContextHolder.getContext()
+                .getAuthentication();
+            return auth == null ? "none" : auth.getName();
         }
     }
 
@@ -74,6 +88,12 @@ public class TestApplication {
             Message last = messages.get(messages.size() - 1);
             if (last instanceof ToolResponseMessage results) {
                 return new AssistantMessage("Result: " + results.getResponses().get(0).responseData());
+            }
+            if (last.getText().contains("who")) {
+                return AssistantMessage.builder()
+                    .content("")
+                    .toolCalls(List.of(new AssistantMessage.ToolCall("call_2", "function", "whoAmI", "{}")))
+                    .build();
             }
             if (last.getText().contains("buy")) {
                 return AssistantMessage.builder()

@@ -36,8 +36,11 @@ import org.springframework.ai.tool.ToolCallback;
 
 import com.picosoft.assistant.core.settings.AssistantSettings;
 import com.picosoft.assistant.core.settings.AssistantSettingsStore;
+import com.picosoft.assistant.core.tool.AssistantUser;
 import com.picosoft.assistant.core.tool.ToolCallInfo;
+import com.picosoft.assistant.core.tool.ToolCallScope;
 import com.picosoft.assistant.core.tool.ToolInfo;
+import com.picosoft.assistant.core.tool.UserAwareToolCallback;
 
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -51,6 +54,8 @@ import reactor.core.scheduler.Schedulers;
  * <li>Pauses on tool calls that need the user's approval and resumes with their decisions.
  * The paused reply stays on the server.</li>
  * <li>Rebuilds the chat model when the user's settings change (bring-your-own key).</li>
+ * <li>Puts the {@link AssistantUser} who asked into every tool call's tool context, and runs
+ * each tool inside the {@link ToolCallScope}.</li>
  * </ul>
  */
 public final class AssistantChatService {
@@ -67,6 +72,7 @@ public final class AssistantChatService {
     private final Supplier<List<ToolCallback>> toolSupplier;
     private final PendingConfirmationStore pendingStore;
     private final AssistantOptions options;
+    private final ToolCallScope toolCallScope;
 
     private final Object lock = new Object();
     private volatile Runtime runtime;
@@ -78,6 +84,13 @@ public final class AssistantChatService {
     public AssistantChatService(ChatModelFactory modelFactory, AssistantSettingsStore settingsStore,
             SessionService sessionService, Supplier<List<ToolCallback>> toolSupplier,
             PendingConfirmationStore pendingStore, AssistantOptions options) {
+        this(modelFactory, settingsStore, sessionService, toolSupplier, pendingStore, options, ToolCallScope.NONE);
+    }
+
+    public AssistantChatService(ChatModelFactory modelFactory, AssistantSettingsStore settingsStore,
+            SessionService sessionService, Supplier<List<ToolCallback>> toolSupplier,
+            PendingConfirmationStore pendingStore, AssistantOptions options, ToolCallScope toolCallScope) {
+        this.toolCallScope = toolCallScope == null ? ToolCallScope.NONE : toolCallScope;
         this.modelFactory = Objects.requireNonNull(modelFactory);
         this.settingsStore = Objects.requireNonNull(settingsStore);
         this.sessionService = Objects.requireNonNull(sessionService);
@@ -86,10 +99,19 @@ public final class AssistantChatService {
         this.options = Objects.requireNonNull(options);
     }
 
-    /** Sends the user's message and streams the reply. */
+    /** Sends the message with no logged-in user, and streams the reply. */
     public Flux<AssistantEvent> chat(String sessionId, String userMessage) {
+        return chat(sessionId, AssistantUser.anonymous(), userMessage);
+    }
+
+    /**
+     * Sends the user's message and streams the reply. The tools that the reply calls see
+     * {@code user} in their tool context.
+     */
+    public Flux<AssistantEvent> chat(String sessionId, AssistantUser user, String userMessage) {
         return Flux.defer(() -> {
             requireSessionId(sessionId);
+            Map<String, Object> toolContext = toolContext(sessionId, user);
             if (userMessage == null || userMessage.isBlank()) {
                 return Flux.<AssistantEvent>just(new AssistantEvent.Error("The message is empty."));
             }
@@ -97,6 +119,7 @@ public final class AssistantChatService {
             Flux<ChatResponse> replies = rt.client()
                 .prompt()
                 .user(userMessage)
+                .toolContext(toolContext)
                 .advisors(SessionAdvisors.session(sessionId))
                 .stream()
                 .chatResponse();
@@ -109,8 +132,19 @@ public final class AssistantChatService {
      * denied. The pending turn is removed first, so the same decision cannot run twice.
      */
     public Flux<AssistantEvent> confirm(String sessionId, String pendingId, List<ToolDecision> decisions) {
+        return confirm(sessionId, AssistantUser.anonymous(), pendingId, decisions);
+    }
+
+    /**
+     * Resumes a paused turn with the decisions of {@code user}, who approved or denied the
+     * calls. The approved tools, and any the reply calls after them, see {@code user} in
+     * their tool context.
+     */
+    public Flux<AssistantEvent> confirm(String sessionId, AssistantUser user, String pendingId,
+            List<ToolDecision> decisions) {
         return Flux.defer(() -> {
             requireSessionId(sessionId);
+            Map<String, Object> toolContext = toolContext(sessionId, user);
             PendingConfirmation pending = pendingStore.take(pendingId)
                 .filter(p -> p.sessionId().equals(sessionId))
                 .orElse(null);
@@ -135,7 +169,10 @@ public final class AssistantChatService {
                         : ToolCallDecision.deny(key, denyMessage(d)));
                 decided.add(new AssistantEvent.ToolDecided(key, reply.getToolCalls().get(i).name(), allow));
             }
-            ToolCallingChatOptions toolOptions = ToolCallingChatOptions.builder().toolCallbacks(rt.tools()).build();
+            ToolCallingChatOptions toolOptions = ToolCallingChatOptions.builder()
+                .toolCallbacks(rt.tools())
+                .toolContext(toolContext)
+                .build();
 
             Mono<Message> toolResults = Mono.fromCallable(() -> {
                 ToolExecutionResult result = rt.toolCallingManager()
@@ -146,7 +183,8 @@ public final class AssistantChatService {
             }).subscribeOn(Schedulers.boundedElastic());
 
             return Flux.fromIterable(decided).concatWith(toolResults.flatMapMany(results -> relay(rt, sessionId,
-                    rt.client().prompt().messages(results).advisors(SessionAdvisors.session(sessionId)).stream()
+                    rt.client().prompt().messages(results).toolContext(toolContext)
+                        .advisors(SessionAdvisors.session(sessionId)).stream()
                         .chatResponse())));
         }).onErrorResume(this::toError);
     }
@@ -198,6 +236,11 @@ public final class AssistantChatService {
         }
     }
 
+    private static Map<String, Object> toolContext(String sessionId, AssistantUser user) {
+        return Map.of(AssistantUser.TOOL_CONTEXT_KEY, user == null ? AssistantUser.anonymous() : user,
+                AssistantUser.SESSION_ID_KEY, sessionId);
+    }
+
     private Flux<AssistantEvent> relay(Runtime rt, String sessionId, Flux<ChatResponse> replies) {
         AtomicReference<ChatResponse> last = new AtomicReference<>();
         Flux<AssistantEvent> text = replies.doOnNext(last::set)
@@ -225,7 +268,9 @@ public final class AssistantChatService {
     private Runtime runtime() {
         AssistantSettings settings = settingsStore.load();
         // tools can come and go, MCP tools of a host app that starts later for example
-        List<ToolCallback> tools = dedupe(toolSupplier.get());
+        List<ToolCallback> tools = dedupe(toolSupplier.get()).stream()
+            .map(tool -> UserAwareToolCallback.wrap(tool, toolCallScope, options.forwardUserToRemoteTools()))
+            .toList();
         Runtime current = runtime;
         if (current != null && current.settings().equals(settings) && sameTools(current.tools(), tools)) {
             return current;
