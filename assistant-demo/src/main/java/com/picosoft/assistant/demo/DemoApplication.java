@@ -6,6 +6,8 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 
+import com.picosoft.assistant.demo.tool.DemoTradingTools;
+
 /**
  * A host app with the assistant embedded. Open http://localhost:8080, click "Ask AI",
  * enter an OpenAI API key under Settings, and ask about the demo account.

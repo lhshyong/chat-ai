@@ -1,2 +1,2 @@
 org.springframework.boot.EnvironmentPostProcessor=\
-com.picosoft.assistant.autoconfigure.AssistantEnvironmentPostProcessor
+com.picosoft.assistant.autoconfigure.config.AssistantEnvironmentPostProcessor

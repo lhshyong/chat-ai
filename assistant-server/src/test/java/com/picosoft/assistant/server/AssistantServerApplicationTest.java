@@ -11,7 +11,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
-import com.picosoft.assistant.core.chat.AssistantChatService;
+import com.picosoft.assistant.core.chat.service.AssistantChatService;
 
 /** Starts without any host app running: MCP connections are made lazily. */
 @SpringBootTest
