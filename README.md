@@ -41,7 +41,7 @@ Classes are grouped by feature first, then by layer (`controller`, `service`, `r
 |---|---|
 | `config` | `AssistantAutoConfiguration`, `AssistantProperties`, environment defaults (shared by all features) |
 | `chat` | `controller.ChatController` (`/chat`, `/confirm`, `/history`), `dto.ChatRequest`, `dto.ConfirmRequest`, `security.SessionIdResolver` and its default |
-| `settings` | `controller.SettingsController` (`/settings`), `dto.SettingsView`, `dto.SettingsUpdate`, `service.EffectiveSettingsStore`, `repository.JdbcAssistantSettingsStore` |
+| `settings` | `controller.SettingsController` (`/settings`), `dto.SettingsView`, `dto.SettingsUpdate`, `service.EffectiveSettingsStore`, `repository.JdbcAssistantSettingsStore`, `repository.JpaAssistantSettingsStore` with `entity.AssistantSettingEntity` |
 | `tool` | `controller.ToolController` (`/tools`) |
 | `model` | `OpenAiChatModelFactory` |
 
@@ -138,10 +138,18 @@ or `local:` when there's no login, as in an app installed per user. Replace the
 
 **Settings and keys.** Each install brings its own API key. The key is stored encrypted
 with AES-256-GCM, in table `ai_assistant_setting` when there is a DataSource, or otherwise
-in `~/.picosoft-assistant/settings.properties`. The master key comes from
-`picosoft.assistant.settings.master-key`, or from `~/.picosoft-assistant/master.key`,
-created on first start and readable by its owner only. The key never goes back to the
-browser: `GET /assistant/settings` returns it masked, and sending the mask back keeps it.
+in `data/assistant-settings.properties`. The master key comes from
+`picosoft.assistant.settings.master-key`, or from `data/assistant-master.key`, created on
+first start and readable by its owner only. Relative paths start from the folder the app
+runs in, so the demos keep their H2 databases, settings and key under `data/` in the
+project root (git ignores it). Set absolute paths for an app installed per user, for
+example `${user.home}/.xerolite/assistant-settings.properties`. The key never goes back to the browser: `GET /assistant/settings` returns it masked, and sending the mask back keeps it.
+
+**JDBC or JPA.** With a DataSource, settings go through JDBC by default. Set
+`picosoft.assistant.settings.store: jpa` to use JPA instead (it needs
+`spring-boot-starter-data-jpa`); the demo does. Both use the same table, so you can switch
+without losing settings. The starter registers its entity package itself. If your app sets
+its own `@EntityScan`, add `com.picosoft.assistant.autoconfigure.settings.entity` to it.
 
 ## OpenAI APIs and reasoning effort
 
@@ -199,10 +207,10 @@ picosoft:
 | `picosoft.assistant.compact-after-turns` | `40` | |
 | `picosoft.assistant.keep-turns` | `20` | |
 | `picosoft.assistant.confirmation-timeout` | `15m` | |
-| `picosoft.assistant.settings.store` | `auto` | `auto`, `jdbc`, `file` or `memory` |
-| `picosoft.assistant.settings.file` | `~/.picosoft-assistant/settings.properties` | |
+| `picosoft.assistant.settings.store` | `auto` | `auto` (JDBC with a DataSource, else file), `jdbc`, `jpa`, `file` or `memory` |
+| `picosoft.assistant.settings.file` | `data/assistant-settings.properties` | Relative to the working directory |
 | `picosoft.assistant.settings.master-key` | none | Base64 32-byte key |
-| `picosoft.assistant.settings.master-key-file` | `~/.picosoft-assistant/master.key` | |
+| `picosoft.assistant.settings.master-key-file` | `data/assistant-master.key` | Relative to the working directory |
 | `picosoft.assistant.settings.editable` | `true` | `false` keeps users from changing settings |
 
 To keep sessions in memory despite a DataSource, exclude

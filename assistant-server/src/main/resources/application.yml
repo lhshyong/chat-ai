@@ -3,7 +3,7 @@ spring:
     name: assistant-server
   # Conversations and settings
   datasource:
-    url: jdbc:h2:file:${user.home}/.picosoft-assistant/server-db;AUTO_SERVER=TRUE
+    url: jdbc:h2:file:./data/server-db;AUTO_SERVER=TRUE
   ai:
     mcp:
       client:

@@ -4,7 +4,9 @@ spring:
   # The host app's own database. The assistant keeps conversations (AI_SESSION tables)
   # and its settings (ai_assistant_setting) here.
   datasource:
-    url: jdbc:h2:file:${user.home}/.picosoft-assistant/demo-db;AUTO_SERVER=TRUE
+    url: jdbc:h2:file:./data/demo-db;AUTO_SERVER=TRUE
+  jpa:
+    open-in-view: false
   ai:
     # MCP server for the standalone assistant-server demo
     mcp:
@@ -22,5 +24,8 @@ picosoft:
     system-prompt: >-
       You are the assistant of a demo trading app. The account is simulated.
       Use the tools for every number. Before placing an order, say what you will order and why.
+    settings:
+      # Keep the chat settings through JPA (the default, auto, uses JDBC when there is a DataSource)
+      store: jpa
     # Optional: a fallback key for a shared demo. A key saved in the chat settings wins.
     # api-key: ${OPENAI_API_KEY:}

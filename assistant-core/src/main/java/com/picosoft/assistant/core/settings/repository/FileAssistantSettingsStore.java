@@ -16,9 +16,8 @@ import com.picosoft.assistant.core.settings.dto.AssistantSettings;
 import com.picosoft.assistant.core.settings.security.ApiKeyCipher;
 
 /**
- * Stores settings in a properties file, with the API key encrypted. The default location
- * is {@code ~/.picosoft-assistant/settings.properties}, which suits apps installed per
- * user, like Xerolite.
+ * Stores settings in a properties file, with the API key encrypted. The starter's default
+ * location is {@code data/assistant-settings.properties} under the working directory.
  */
 public final class FileAssistantSettingsStore implements AssistantSettingsStore {
 

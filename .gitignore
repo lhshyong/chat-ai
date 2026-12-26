@@ -6,3 +6,6 @@ node_modules/
 .DS_Store
 assistant-widget/dist/
 *.log
+
+# local data: H2 databases, assistant settings and master key
+data/

@@ -6,6 +6,9 @@ import java.util.List;
 
 import javax.sql.DataSource;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.session.DefaultSessionService;
@@ -16,6 +19,7 @@ import org.springframework.ai.tool.ToolCallbackProvider;
 import org.springframework.ai.tool.method.MethodToolCallbackProvider;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.AutoConfigurationPackage;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -23,8 +27,11 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.data.jpa.repository.support.JpaRepositoryFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.orm.jpa.SharedEntityManagerCreator;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.picosoft.assistant.autoconfigure.chat.controller.ChatController;
@@ -32,7 +39,10 @@ import com.picosoft.assistant.autoconfigure.chat.security.DefaultSessionIdResolv
 import com.picosoft.assistant.autoconfigure.chat.security.SessionIdResolver;
 import com.picosoft.assistant.autoconfigure.model.OpenAiChatModelFactory;
 import com.picosoft.assistant.autoconfigure.settings.controller.SettingsController;
+import com.picosoft.assistant.autoconfigure.settings.entity.AssistantSettingEntity;
+import com.picosoft.assistant.autoconfigure.settings.repository.AssistantSettingJpaRepository;
 import com.picosoft.assistant.autoconfigure.settings.repository.JdbcAssistantSettingsStore;
+import com.picosoft.assistant.autoconfigure.settings.repository.JpaAssistantSettingsStore;
 import com.picosoft.assistant.autoconfigure.settings.service.EffectiveSettingsStore;
 import com.picosoft.assistant.autoconfigure.tool.controller.ToolController;
 import com.picosoft.assistant.core.chat.config.AssistantOptions;
@@ -104,6 +114,10 @@ public class AssistantAutoConfiguration {
         DataSource dataSource = dataSources.getIfUnique();
         if (type == AssistantProperties.StoreType.MEMORY) {
             return new InMemoryAssistantSettingsStore();
+        }
+        if (type == AssistantProperties.StoreType.JPA) {
+            throw new IllegalStateException(
+                    "picosoft.assistant.settings.store=jpa needs spring-boot-starter-data-jpa and a DataSource");
         }
         if (type == AssistantProperties.StoreType.JDBC
                 || (type == AssistantProperties.StoreType.AUTO && dataSource != null && jdbcPresent())) {
@@ -182,6 +196,31 @@ public class AssistantAutoConfiguration {
             return true;
         } catch (ClassNotFoundException ex) {
             return false;
+        }
+    }
+
+    /**
+     * JPA settings store, used when {@code picosoft.assistant.settings.store=jpa}. Registers the
+     * entity's package for entity scanning; an app that sets its own {@code @EntityScan} adds
+     * {@code com.picosoft.assistant.autoconfigure.settings.entity} to it. The repository is built
+     * here rather than through {@code @EnableJpaRepositories}, which would turn off the app's own
+     * repository scanning.
+     */
+    @Configuration(proxyBeanMethods = false)
+    @ConditionalOnClass({ EntityManagerFactory.class, JpaRepositoryFactory.class })
+    @ConditionalOnProperty(prefix = "picosoft.assistant.settings", name = "store", havingValue = "jpa")
+    @AutoConfigurationPackage(basePackageClasses = AssistantSettingEntity.class)
+    static class JpaSettingsConfiguration {
+
+        @Bean
+        @ConditionalOnMissingBean(AssistantSettingsStore.class)
+        AssistantSettingsStore assistantJpaSettingsStore(EntityManagerFactory entityManagerFactory,
+                PlatformTransactionManager transactionManager, ApiKeyCipher cipher) {
+            EntityManager entityManager = SharedEntityManagerCreator.createSharedEntityManager(entityManagerFactory);
+            AssistantSettingJpaRepository repository = new JpaRepositoryFactory(entityManager)
+                .getRepository(AssistantSettingJpaRepository.class);
+            return new JpaAssistantSettingsStore(repository, entityManager,
+                    new TransactionTemplate(transactionManager), cipher);
         }
     }
 
