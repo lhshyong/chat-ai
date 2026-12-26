@@ -22,6 +22,29 @@ widget that can answer from your data and, with their approval, act on it.
 | `assistant-demo` | Embedded demo: a host app with simulated trading tools. Also publishes the tools over MCP. |
 | `assistant-server` | Standalone demo: the assistant as its own process, taking tools from host apps over MCP. |
 
+### Package layout
+
+Classes are grouped by feature first, then by layer (`controller`, `service`, `repository`, `dto`, `config`, `spi`, `security`, `exception`). A feature only has the layers it needs.
+
+`assistant-core` (`com.picosoft.assistant.core`):
+
+| Feature | Layers and classes |
+|---|---|
+| `chat` | `service.AssistantChatService`, `dto.AssistantEvent`, `dto.ChatMessageView`, `config.AssistantOptions`, `spi.ChatModelFactory`, `exception.AssistantNotConfiguredException` |
+| `confirmation` | `dto.PendingConfirmation`, `dto.ToolDecision`, `repository.PendingConfirmationStore` and its in-memory version |
+| `settings` | `dto.AssistantSettings`, `repository.AssistantSettingsStore` with file and in-memory versions, `security.ApiKeyCipher` |
+| `tool` | `spi.AssistantToolProvider`, `dto.ToolInfo`, `dto.ToolCallInfo` |
+
+`assistant-spring-boot-starter` (`com.picosoft.assistant.autoconfigure`):
+
+| Feature | Layers and classes |
+|---|---|
+| `config` | `AssistantAutoConfiguration`, `AssistantProperties`, environment defaults (shared by all features) |
+| `chat` | `controller.ChatController` (`/chat`, `/confirm`, `/history`), `dto.ChatRequest`, `dto.ConfirmRequest`, `security.SessionIdResolver` and its default |
+| `settings` | `controller.SettingsController` (`/settings`), `dto.SettingsView`, `dto.SettingsUpdate`, `service.EffectiveSettingsStore`, `repository.JdbcAssistantSettingsStore` |
+| `tool` | `controller.ToolController` (`/tools`) |
+| `model` | `OpenAiChatModelFactory` |
+
 ## Quick start
 
 ```bash

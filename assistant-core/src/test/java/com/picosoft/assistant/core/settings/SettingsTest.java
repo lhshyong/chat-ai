@@ -10,6 +10,10 @@ import java.nio.file.attribute.PosixFilePermissions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.picosoft.assistant.core.settings.dto.AssistantSettings;
+import com.picosoft.assistant.core.settings.repository.FileAssistantSettingsStore;
+import com.picosoft.assistant.core.settings.security.ApiKeyCipher;
+
 class SettingsTest {
 
     @TempDir
